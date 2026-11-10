@@ -245,18 +245,18 @@ void Navigation::serverTick()
     changeDetectorAlgorithmMode.detect(algorithmMode);
     if (changeDetectorAlgorithmMode.changed) {
         LoggerStream::getInstance() << INFO << "Navigation mode changed to " << algorithmMode;
-        resetPosition();
-        resetFsms();
-        checkOrientation = true;  // the new path may point elsewhere, e.g. mid-turn
+        // resetPosition();
+        // resetFsms();
+        // checkOrientation = true;  // the new path may point elsewhere, e.g. mid-turn
         if (algorithmMode == AlgorithmMode::EXTERNAL) {
             activeFsm->setVelocityOperation();  // Reset velocity if pressing external!
         }
         // The reset controllers would cut off a turn in progress: stop auto mode instead
-        if (activeAuto) {
-            LoggerStream::getInstance() << INFO << "Navigation mode changed during auto mode, stopping auto mode";
-            getVariable("pc.execution.notification")->setValue("Navigation mode changed, auto mode stopped!");
-            autoModeError = true;
-        }
+        // if (activeAuto) {
+        //     LoggerStream::getInstance() << INFO << "Navigation mode changed during auto mode, stopping auto mode";
+        //     getVariable("pc.execution.notification")->setValue("Navigation mode changed, auto mode stopped!");
+        //     autoModeError = true;
+        // }
     }
 
     // detect overtake of automode from plc or end of traject
