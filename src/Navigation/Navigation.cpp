@@ -58,6 +58,11 @@ void Navigation::resetFsms()
 }
 
 void Navigation::updateFsm(bool firstTime) {
+    // Only continue when no external navigation algorithm is active
+    if (algorithmMode == AlgorithmMode::EXTERNAL) {
+        return;
+    }
+
     // check if rtk fix
     if (!getVariable("pc.simulation.active")->getValue<bool>()) {
         if (getVariable("pc.gps.fix")->getValue<int>() != 4) {
@@ -68,11 +73,6 @@ void Navigation::updateFsm(bool firstTime) {
     // check if current position is in the geofence polygon
     if (traject->outsideGeofence(position->currentPoint)) {
         throw RobotOutsideGeofence();
-    }
-
-    // Only continue when no external navigation algorithm is active
-    if (algorithmMode == AlgorithmMode::EXTERNAL) {
-        return;
     }
 
     // check if path has a certain length

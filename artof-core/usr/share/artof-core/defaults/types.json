@@ -64,8 +64,7 @@
         "fast": "bool",
         "auto": "bool",
         "steer": "bool",
-        "throttle": "bool",
-	"dummy": "uint8"
+        "throttle": "bool"
     },
     "substate": {
         "programming": "bool",
