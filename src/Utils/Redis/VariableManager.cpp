@@ -196,15 +196,17 @@ VariablePtr VariableManager::getVariable(string key) {
 
 void VariableManager::run()
 {
-    readRedisVariables();
-    init();
-
-    // signal handler
+    // signal handler: SIGINT (Ctrl+C, Docker STOPSIGNAL) and SIGTERM (systemd stop)
+    // both end the main loop, so the destructors can clean up
     struct sigaction sa;
     memset( &sa, 0, sizeof(sa) );
     sa.sa_handler = signalInterrupt;
     sigfillset(&sa.sa_mask);
     sigaction(SIGINT,&sa,NULL);
+    sigaction(SIGTERM,&sa,NULL);
+
+    readRedisVariables();
+    init();
 
     // main loop
     LoggerStream::getInstance() << DEBUG << "Starting main loop of VariableManager.";
@@ -223,6 +225,11 @@ void VariableManager::run()
 
         if( quit.load() ) break;    // exit normally after SIGINT
     }
+}
+
+void VariableManager::requestStop()
+{
+    quit.store(true);
 }
 
 RedisStream& VariableManager::getStream()

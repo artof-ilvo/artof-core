@@ -7,6 +7,9 @@
 #include <Utils/String/String.h>
 #include <Exceptions/FileExceptions.hpp>
 #include <boost/filesystem.hpp>
+#include <unistd.h>
+#include <cerrno>
+#include <cstring>
 
 using namespace Ilvo::Core;
 using namespace Ilvo::Exception;
@@ -24,6 +27,9 @@ SystemManager::SystemManager(const string ns) :
     VariableManager(ns, 400ms),  // Make sure this is smaller than the heartbeat period
     platform(Platform::getInstance()),
     running(true),
+    updateCommand(false),
+    restartCommand(false),
+    restartPending(false),
     startTime(chrono::system_clock::now()),
     dockerClient(Utils::Docker::DockerClient())
 {
@@ -71,6 +77,13 @@ bool SystemManager::processJson(json systemConfigJson) {
     bool updated = false;
 
     if (!systemConfigJson.empty()) {
+        if (systemConfigJson.contains("RestartCommand") && systemConfigJson["RestartCommand"].get<bool>() && !restartPending) {
+            LoggerStream::getInstance() << INFO << "Restart command received, restarting the system manager";
+            restartPending = true;
+            restartCommand = false;  // Reset command, so the new instance does not restart again
+            requestStop();
+            return true;  // formatJson() writes the reset command to redis
+        }
         if (systemConfigJson.contains("UpdateCommand")) updateCommand = systemConfigJson["UpdateCommand"];
         if (updateCommand) {
             updateSoftware();
@@ -125,6 +138,7 @@ json SystemManager::formatJson() {
     }
     systemJson["Running"] = running;
     systemJson["UpdateCommand"] = updateCommand;
+    systemJson["RestartCommand"] = restartCommand;
     systemJson["StartTimeISO"] = startTimeISO;
 
     return systemJson;
@@ -203,7 +217,11 @@ void SystemManager::init() {
     rs.setRedisJsonValue("system", formatJson());   
 }
 
-int main() {
+bool SystemManager::restartRequested() const {
+    return restartPending;
+}
+
+int main(int argc, char* argv[]) {
     // First check if ILVO_PATH environment variable is set
     if (getenv("ILVO_PATH") == NULL) { 
         throw EnvVariableNotFoundException("$ILVO_PATH");
@@ -212,11 +230,27 @@ int main() {
     string procName = "ilvo-system-manager";
     LoggerStream::createInstance(procName, true);
     LoggerStream::getInstance() << INFO << "System Manager Logger started";
+    bool restart = false;
     try {
-        SystemManager SystemManager(procName);
-        SystemManager.run();
+        // Own scope: the destructor stops all processes and add-ons and closes
+        // the redis connection before a restart
+        SystemManager systemManager(procName);
+        systemManager.run();
+        restart = systemManager.restartRequested();
     } catch(const RedisConnectionException&) {
         return 1;  // already logged with how to check the connection
+    }
+
+    if (restart) {
+        // Replace this process with a fresh copy of the binary. The PID stays the
+        // same, so systemd keeps the service active and Docker keeps PID 1 running.
+        LoggerStream::getInstance() << INFO << "Re-executing the system manager";
+        LoggerStream::destroyInstance();  // close the log file, the new image opens it again
+        execv("/proc/self/exe", argv);
+        // Only reached when execv fails: exit non-zero so systemd restarts the service
+        LoggerStream::createInstance(procName, true);
+        LoggerStream::getInstance() << ERROR << "Restart failed, execv: " << strerror(errno);
+        return 1;
     }
     return 0;    
 }

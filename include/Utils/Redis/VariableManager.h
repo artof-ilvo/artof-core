@@ -100,6 +100,8 @@ namespace Redis {
         virtual void serverTick() = 0;
         virtual void init() {};
         void run();
+        /** @brief Ask the main loop to stop after the current tick, so run() returns */
+        void requestStop();
     };
 
     typedef std::shared_ptr<VariableManager> VariableManagerPtr;

@@ -66,6 +66,8 @@ namespace Logging {
         ~LoggerStream();
 
         static void createInstance(std::string name, bool terminalOutput = false);
+        /** @brief Close the log file and drop the instance, e.g. before the process re-executes itself */
+        static void destroyInstance();
         /**
          * @brief Get the Instance object
          * 

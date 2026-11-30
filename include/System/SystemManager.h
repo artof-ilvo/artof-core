@@ -37,6 +37,8 @@ namespace Core {
         Utils::Settings::Platform& platform;
         bool running;
         bool updateCommand;
+        bool restartCommand;
+        bool restartPending;
         std::string startTimeISO;
         std::chrono::system_clock::time_point startTime;
 
@@ -78,6 +80,13 @@ namespace Core {
 
         void init() override;
         void serverTick() override;
+
+        /**
+         * @brief Whether a RestartCommand stopped the main loop
+         * 
+         * @details main() then re-executes the binary after this object is destroyed.
+         */
+        bool restartRequested() const;
     };
 }
 }

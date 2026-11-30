@@ -44,6 +44,10 @@ void LoggerStream::createInstance(string name, bool terminalOutput) {
     instancePtr = std::make_shared<LoggerStream>(name, terminalOutput);
 }
 
+void LoggerStream::destroyInstance() {
+    instancePtr.reset();
+}
+
 LoggerStream& LoggerStream::getInstance() {
     if (instancePtr == NULL) {  
         throw runtime_error("Logger not initialized");
